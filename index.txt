@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tech System — Acesso</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap');
+
+  :root{
+    --bg-0:#0b0f14;
+    --bg-1:#11161d;
+    --panel:#141a22;
+    --line:#232b36;
+    --amber:#f5a95c;
+    --amber-dim:#8a6a44;
+    --text:#dfe6ee;
+    --text-dim:#8a97a6;
+    --danger:#e2685a;
+    --success:#6fcf97;
+    --radius:4px;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(245,169,92,0.06), transparent 60%),
+      var(--bg-0);
+    color:var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.015) 0px,
+      rgba(255,255,255,0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index:2;
+  }
+
+  main{
+    width:100%;
+    max-width:420px;
+    position:relative;
+    z-index:1;
+  }
+
+  .window{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+    overflow:hidden;
+  }
+
+  .titlebar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 14px;
+    background:var(--bg-1);
+    border-bottom:1px solid var(--line);
+  }
+
+  .dot{ width:9px;height:9px;border-radius:50%; background:#3a4453; }
+
+  .titlebar span.path{
+    margin-left:8px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    letter-spacing:0.02em;
+  }
+
+  .body-pad{ padding:32px 32px 28px; }
+
+  .prompt{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--amber-dim);
+    margin:0 0 6px;
+  }
+
+  .prompt .cursor{
+    display:inline-block;
+    width:7px;height:14px;
+    background:var(--amber);
+    margin-left:4px;
+    vertical-align:-2px;
+    animation:blink 1.1s steps(1) infinite;
+  }
+
+  @keyframes blink{ 0%,49%{opacity:1;} 50%,100%{opacity:0;} }
+
+  h1{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:22px;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    margin:0 0 4px;
+  }
+
+  h2{ font-size:13px; font-weight:400; color:var(--text-dim); margin:0 0 22px; }
+
+  /* Tabs */
+  .tabs{
+    display:flex;
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:3px;
+    margin-bottom:26px;
+  }
+
+  .tab{
+    flex:1;
+    border:none;
+    background:transparent;
+    color:var(--text-dim);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    padding:9px 0;
+    border-radius:3px;
+    cursor:pointer;
+    letter-spacing:0.03em;
+    transition:background .15s ease, color .15s ease;
+  }
+
+  .tab.active{ background:var(--panel); color:var(--amber); }
+  .tab:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+
+  form{ display:flex; flex-direction:column; gap:16px; }
+  form.hidden{ display:none; }
+
+  .field{ display:flex; flex-direction:column; gap:6px; }
+
+  label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--text-dim);
+  }
+
+  .input-wrap{ position:relative; display:flex; align-items:center; }
+
+  input{
+    width:100%;
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:11px 12px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    color:var(--text);
+    outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+
+  input.has-toggle{ padding-right:44px; }
+  input::placeholder{ color:#4b5563; }
+  input:focus{ border-color:var(--amber); box-shadow:0 0 0 3px rgba(245,169,92,0.14); }
+  input.error{ border-color:var(--danger); }
+  input.error:focus{ box-shadow:0 0 0 3px rgba(226,104,90,0.14); }
+
+  .toggle-pw{
+    position:absolute;
+    right:10px;
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.04em;
+    cursor:pointer;
+    padding:4px 6px;
+  }
+
+  .toggle-pw:hover{ color:var(--amber); }
+  .toggle-pw:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; border-radius:2px; }
+
+  .error-msg{
+    font-size:12px;
+    color:var(--danger);
+    min-height:14px;
+    margin:0;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  .strength{
+    height:3px;
+    border-radius:2px;
+    background:var(--line);
+    overflow:hidden;
+    margin-top:2px;
+  }
+
+  .strength-bar{
+    height:100%;
+    width:0%;
+    background:var(--danger);
+    transition:width .2s ease, background .2s ease;
+  }
+
+  .row-between{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:12px;
+    color:var(--text-dim);
+  }
+
+  .remember{ display:flex; align-items:center; gap:7px; }
+
+  .remember input[type="checkbox"]{
+    width:14px; height:14px; padding:0;
+    accent-color:var(--amber);
+    cursor:pointer;
+  }
+
+  a{ color:var(--amber); text-decoration:none; }
+  a:hover{ text-decoration:underline; }
+  a:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; border-radius:2px; }
+
+  button[type="submit"]{
+    margin-top:4px;
+    background:var(--amber);
+    color:#1a1206;
+    border:none;
+    border-radius:var(--radius);
+    padding:12px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    transition:filter .15s ease, transform .05s ease, opacity .15s ease;
+  }
+
+  button[type="submit"]:hover{ filter:brightness(1.08); }
+  button[type="submit"]:active{ transform:translateY(1px); }
+  button[type="submit"]:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  button[type="submit"]:disabled{ opacity:0.6; cursor:not-allowed; }
+
+  .spinner{
+    width:14px; height:14px;
+    border:2px solid rgba(26,18,6,0.35);
+    border-top-color:#1a1206;
+    border-radius:50%;
+    animation:spin .6s linear infinite;
+    display:none;
+  }
+
+  .spinner.show{ display:inline-block; }
+
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  /* Toast */
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:28px;
+    transform:translateX(-50%) translateY(12px);
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:3px solid var(--success);
+    color:var(--text);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    padding:12px 16px;
+    border-radius:var(--radius);
+    box-shadow:0 20px 40px -10px rgba(0,0,0,0.5);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+    z-index:20;
+    max-width:90vw;
+  }
+
+  .toast.error{ border-left-color:var(--danger); }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+
+  /* Modal */
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(6,8,11,0.72);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+    opacity:0; pointer-events:none;
+    transition:opacity .18s ease;
+    z-index:10;
+  }
+
+  .modal-overlay.show{ opacity:1; pointer-events:auto; }
+
+  .modal{
+    width:100%; max-width:380px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px 26px 22px;
+    transform:translateY(8px);
+    transition:transform .18s ease;
+  }
+
+  .modal-overlay.show .modal{ transform:translateY(0); }
+
+  .modal h3{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:16px;
+    margin:0 0 6px;
+  }
+
+  .modal p{
+    font-size:13px;
+    color:var(--text-dim);
+    margin:0 0 18px;
+    line-height:1.5;
+  }
+
+  .modal-actions{
+    display:flex; gap:10px; margin-top:18px;
+  }
+
+  .btn-secondary{
+    flex:1;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    border-radius:var(--radius);
+    padding:10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    cursor:pointer;
+  }
+
+  .btn-secondary:hover{ border-color:var(--amber); color:var(--amber); }
+
+  .modal-actions button[type="submit"]{ flex:1; margin-top:0; }
+
+  @media (prefers-reduced-motion: reduce){
+    .cursor{ animation:none; opacity:1; }
+    .spinner{ animation:none; }
+  }
+
+  @media (max-width:480px){
+    .body-pad{ padding:26px 20px 22px; }
+  }
+</style>
+</head>
+<body>
+  <main>
+    <div class="window">
+      <div class="titlebar">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <span class="path">~/tech-system/auth</span>
+      </div>
+      <div class="body-pad">
+        <p class="prompt">system@tech<span class="cursor"></span></p>
+        <h1 id="heading">Tech System</h1>
+        <h2 id="subheading">Entre com suas credenciais para continuar</h2>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" id="tab-login" role="tab" aria-selected="true" aria-controls="form-login">Entrar</button>
+          <button class="tab" id="tab-signup" role="tab" aria-selected="false" aria-controls="form-signup">Cadastrar</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="form-login" novalidate>
+          <div class="field">
+            <label for="usuario">Usuário</label>
+            <input type="text" id="usuario" name="usuario" placeholder="seu.usuario" autocomplete="username">
+            <p class="error-msg" id="err-usuario"></p>
+          </div>
+
+          <div class="field">
+            <label for="senha">Senha</label>
+            <div class="input-wrap">
+              <input type="password" id="senha" name="senha" placeholder="••••••••" autocomplete="current-password" class="has-toggle">
+              <button type="button" class="toggle-pw" data-target="senha">MOSTRAR</button>
+            </div>
+            <p class="error-msg" id="err-senha"></p>
+          </div>
+
+          <div class="row-between">
+            <label class="remember">
+              <input type="checkbox" id="lembrar" name="lembrar">
+              Lembrar de mim
+            </label>
+            <a href="#" id="link-forgot">Esqueci minha senha</a>
+          </div>
+
+          <button type="submit" id="btn-login">
+            <span class="spinner" id="spinner-login"></span>
+            <span id="btn-login-label">Entrar</span>
+          </button>
+        </form>
+
+        <!-- SIGNUP FORM -->
+        <form id="form-signup" class="hidden" novalidate>
+          <div class="field">
+            <label for="su-usuario">Usuário</label>
+            <input type="text" id="su-usuario" name="usuario" placeholder="seu.usuario" autocomplete="username">
+            <p class="error-msg" id="err-su-usuario"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-email">E-mail</label>
+            <input type="email" id="su-email" name="email" placeholder="voce@exemplo.com" autocomplete="email">
+            <p class="error-msg" id="err-su-email"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-senha">Senha</label>
+            <div class="input-wrap">
+              <input type="password" id="su-senha" name="senha" placeholder="mínimo 8 caracteres" autocomplete="new-password" class="has-toggle">
+              <button type="button" class="toggle-pw" data-target="su-senha">MOSTRAR</button>
+            </div>
+            <div class="strength"><div class="strength-bar" id="strength-bar"></div></div>
+            <p class="error-msg" id="err-su-senha"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-senha2">Confirmar senha</label>
+            <input type="password" id="su-senha2" name="senha2" placeholder="repita a senha" autocomplete="new-password">
+            <p class="error-msg" id="err-su-senha2"></p>
+          </div>
+
+          <button type="submit" id="btn-signup">
+            <span class="spinner" id="spinner-signup"></span>
+            <span id="btn-signup-label">Criar conta</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- FORGOT PASSWORD MODAL -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <h3>Recuperar acesso</h3>
+      <p>Informe o e-mail associado à sua conta. Enviaremos um link para redefinir sua senha.</p>
+      <form id="form-forgot" novalidate>
+        <div class="field">
+          <label for="forgot-email">E-mail</label>
+          <input type="email" id="forgot-email" name="email" placeholder="voce@exemplo.com" autocomplete="email">
+          <p class="error-msg" id="err-forgot-email"></p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="btn-cancel-forgot">Cancelar</button>
+          <button type="submit" id="btn-forgot">
+            <span class="spinner" id="spinner-forgot"></span>
+            <span id="btn-forgot-label">Enviar link</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ---------- Helpers ----------
+    function showError(inputId, msgId, message){
+      const input = document.getElementById(inputId);
+      const msg = document.getElementById(msgId);
+      input.classList.add('error');
+      msg.textContent = message;
+    }
+
+    function clearError(inputId, msgId){
+      const input = document.getElementById(inputId);
+      const msg = document.getElementById(msgId);
+      input.classList.remove('error');
+      msg.textContent = '';
+    }
+
+    function isValidEmail(value){
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    }
+
+    let toastTimer;
+    function showToast(message, type){
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast show' + (type === 'error' ? ' error' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.className = 'toast'; }, 3200);
+    }
+
+    function setLoading(btnId, spinnerId, labelId, loading, loadingText, idleText){
+      const btn = document.getElementById(btnId);
+      const spinner = document.getElementById(spinnerId);
+      const label = document.getElementById(labelId);
+      btn.disabled = loading;
+      spinner.classList.toggle('show', loading);
+      label.textContent = loading ? loadingText : idleText;
+    }
+
+    // ---------- Password visibility toggles ----------
+    document.querySelectorAll('.toggle-pw').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        const isPw = input.type === 'password';
+        input.type = isPw ? 'text' : 'password';
+        btn.textContent = isPw ? 'OCULTAR' : 'MOSTRAR';
+      });
+    });
+
+    // ---------- Tabs ----------
+    const tabLogin = document.getElementById('tab-login');
+    const tabSignup = document.getElementById('tab-signup');
+    const formLogin = document.getElementById('form-login');
+    const formSignup = document.getElementById('form-signup');
+    const heading = document.getElementById('heading');
+    const subheading = document.getElementById('subheading');
+
+    function activateTab(which){
+      const loginActive = which === 'login';
+      tabLogin.classList.toggle('active', loginActive);
+      tabSignup.classList.toggle('active', !loginActive);
+      tabLogin.setAttribute('aria-selected', loginActive);
+      tabSignup.setAttribute('aria-selected', !loginActive);
+      formLogin.classList.toggle('hidden', !loginActive);
+      formSignup.classList.toggle('hidden', loginActive);
+      subheading.textContent = loginActive
+        ? 'Entre com suas credenciais para continuar'
+        : 'Crie sua conta para acessar o sistema';
+    }
+
+    tabLogin.addEventListener('click', () => activateTab('login'));
+    tabSignup.addEventListener('click', () => activateTab('signup'));
+
+    // ---------- Login form ----------
+    formLogin.addEventListener('submit', (e) => {
+      e.preventDefault();
+      let valid = true;
+
+      const usuario = document.getElementById('usuario').value.trim();
+      const senha = document.getElementById('senha').value;
+
+      clearError('usuario', 'err-usuario');
+      clearError('senha', 'err-senha');
+
+      if (!usuario){
+        showError('usuario', 'err-usuario', 'Informe seu usuário.');
+        valid = false;
+      }
+      if (!senha){
+        showError('senha', 'err-senha', 'Informe sua senha.');
+        valid = false;
+      }
+
+      if (!valid) return;
+
+      setLoading('btn-login', 'spinner-login', 'btn-login-label', true, 'Entrando...', 'Entrar');
+      setTimeout(() => {
+        setLoading('btn-login', 'spinner-login', 'btn-login-label', false, 'Entrando...', 'Entrar');
+        showToast('Login realizado com sucesso.');
+      }, 1100);
+    });
+
+    // ---------- Signup form ----------
+    const suSenha = document.getElementById('su-senha');
+    const strengthBar = document.getElementById('strength-bar');
+
+    suSenha.addEventListener('input', () => {
+      const val = suSenha.value;
+      let score = 0;
+      if (val.length >= 8) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+
+      const pct = (score / 4) * 100;
+      strengthBar.style.width = pct + '%';
+      strengthBar.style.background =
+        score <= 1 ? 'var(--danger)' :
+        score === 2 ? '#e0a75e' :
+        score === 3 ? '#d9c34a' : 'var(--success)';
+    });
+
+    formSignup.addEventListener('submit', (e) => {
+      e.preventDefault();
+      let valid = true;
+
+      const usuario = document.getElementById('su-usuario').value.trim();
+      const email = document.getElementById('su-email').value.trim();
+      const senha = document.getElementById('su-senha').value;
+      const senha2 = document.getElementById('su-senha2').value;
+
+      ['su-usuario','su-email','su-senha','su-senha2'].forEach(id => clearError(id, 'err-' + id));
+
+      if (!usuario){
+        showError('su-usuario', 'err-su-usuario', 'Informe um nome de usuário.');
+        valid = false;
+      }
+      if (!email || !isValidEmail(email)){
+        showError('su-email', 'err-su-email', 'Informe um e-mail válido.');
+        valid = false;
+      }
+      if (!senha || senha.length < 8){
+        showError('su-senha', 'err-su-senha', 'A senha deve ter ao menos 8 caracteres.');
+        valid = false;
+      }
+      if (senha2 !== senha || !senha2){
+        showError('su-senha2', 'err-su-senha2', 'As senhas não coincidem.');
+        valid = false;
+      }
+
+      if (!valid) return;
+
+      setLoading('btn-signup', 'spinner-signup', 'btn-signup-label', true, 'Criando conta...', 'Criar conta');
+      setTimeout(() => {
+        setLoading('btn-signup', 'spinner-signup', 'btn-signup-label', false, 'Criando conta...', 'Criar conta');
+        showToast('Conta criada com sucesso. Você já pode entrar.');
+        formSignup.reset();
+        strengthBar.style.width = '0%';
+        activateTab('login');
+      }, 1200);
+    });
+
+    // ---------- Forgot password modal ----------
+    const modalOverlay = document.getElementById('modal-overlay');
+    const linkForgot = document.getElementById('link-forgot');
+    const btnCancelForgot = document.getElementById('btn-cancel-forgot');
+    const formForgot = document.getElementById('form-forgot');
+
+    function openModal(){
+      modalOverlay.classList.add('show');
+      document.getElementById('forgot-email').focus();
+    }
+    function closeModal(){
+      modalOverlay.classList.remove('show');
+      clearError('forgot-email', 'err-forgot-email');
+      formForgot.reset();
+    }
+
+    linkForgot.addEventListener('click', (e) => { e.preventDefault(); openModal(); });
+    btnCancelForgot.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalOverlay.classList.contains('show')) closeModal();
+    });
+
+    formForgot.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('forgot-email').value.trim();
+      clearError('forgot-email', 'err-forgot-email');
+
+      if (!email || !isValidEmail(email)){
+        showError('forgot-email', 'err-forgot-email', 'Informe um e-mail válido.');
+        return;
+      }
+
+      setLoading('btn-forgot', 'spinner-forgot', 'btn-forgot-label', true, 'Enviando...', 'Enviar link');
+      setTimeout(() => {
+        setLoading('btn-forgot', 'spinner-forgot', 'btn-forgot-label', false, 'Enviando...', 'Enviar link');
+        closeModal();
+        showToast('Se o e-mail existir, um link de recuperação foi enviado.');
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
